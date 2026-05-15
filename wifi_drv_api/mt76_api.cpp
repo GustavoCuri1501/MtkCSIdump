@@ -414,7 +414,7 @@ public:
 
         int band = strtoul(wifi + (strlen(wifi) - 1), NULL, 0);
 
-        int ret = md_csi_set(band, if_idx, 2, 3, 0, 34);
+        int ret = md_csi_set(band, if_idx, 2, 5, 0, 34);  // PILOT_TEST: type=5,v1=0
         if (ret == -EINVAL || ret == -EOPNOTSUPP) {
             fprintf(stderr, "md start: md_csi_set (QoS data) not supported, trying fallback\n");
             ret = 0;
