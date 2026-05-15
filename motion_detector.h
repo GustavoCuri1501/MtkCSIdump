@@ -1,17 +1,15 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
+#include <mutex>
 #include <string>
 #include <thread>
-#include <mutex>
-#include <chrono>
-#include <sys/socket.h>
-#include <netinet/in.h>
-#include <arpa/inet.h>
 #include <vector>
-#include <mutex>
-#include <netinet/in.h>
+
 #include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
 
 #include "wifi_drv_api/mt76_api.h"
 
@@ -20,12 +18,28 @@ struct CsiPacketHeader {
     uint32_t antenna_idx;
     uint32_t packet_count;
     uint32_t total_samples;
+    uint8_t ta[ETH_ALEN];
+    int8_t rssi;
+    uint8_t snr;
+    int16_t noise;
+    uint16_t pkt_sn;
+    uint8_t ch_bw;
+    uint8_t rx_mode;
+    uint8_t reserved[2];
 } __attribute__((packed));
 
 struct CsiSample {
     double i;  // In-phase component
     double q;  // Quadrature component
 } __attribute__((packed));
+
+constexpr int ANTENNA_NUM = 3;
+
+enum class CsiRunMode {
+    Full,
+    ParseOnly,
+    DumpOnly,
+};
 
 class MotionDetector
 {
@@ -50,17 +64,38 @@ public:
 private:
     void runMonitoring();
     void udpServerListen();
-    void sendCsiDataUdp(const std::vector<std::vector<double>>& data, int antennaIdx);
+    void loadRuntimeConfig();
+    void maybeLogDiagnostics(size_t dumped_packets, size_t parsed_packets, size_t sent_packets);
+    bool buildCsiMessage(const csi_data* meta, int antennaIdx, int startIdx, int endIdx,
+                         std::vector<uint8_t>& outBuffer);
+    void sendUdpBuffer(const std::vector<uint8_t>& buffer);
 
     static MotionDetector* instance;
-    MotionDetector() : isMonitoring(false), stopFlag(false), antMonIdx(0), motion_result(0.0),
-                       interval(0), udpServerRunning(false), udpSocket(-1) {}
+    MotionDetector()
+        : isMonitoring(false),
+          stopFlag(false),
+          interval(0),
+          dumpPktNum(100),
+          diagLogIntervalSec(5),
+          runMode(CsiRunMode::Full),
+          antMonIdx(0),
+          motion_result(0.0),
+          udpServerRunning(false),
+          udpSocket(-1) {}
 
     std::string ifname;
-    unsigned interval;
-    unsigned antMonIdx;
     std::atomic<bool> stopFlag;
     std::chrono::time_point<std::chrono::steady_clock> startMon;
+    std::chrono::time_point<std::chrono::steady_clock> nextDiagLog;
+
+    unsigned interval;
+    unsigned dumpPktNum;
+    unsigned diagLogIntervalSec;
+    CsiRunMode runMode;
+
+    std::vector<uint8_t> txBuffer;
+
+    unsigned antMonIdx;
     MT76API wifi;
 
     double motion_result;
