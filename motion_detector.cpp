@@ -287,7 +287,7 @@ void MotionDetector::runMonitoring()
                                 if (val > 1) nonzero++;
                             }
                         }
-                        std::cout << "PILOT_CHECK pri_ch=" << s << " data_num=" << csi->data_num
+                        std::cerr << "PILOT_CHECK pri_ch=" << s << " data_num=" << csi->data_num
                                   << " max_pilot_I=" << max_pilot
                                   << " nonzero=" << nonzero << "/8" << std::endl;
                     }
