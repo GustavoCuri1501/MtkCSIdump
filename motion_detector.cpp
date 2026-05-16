@@ -221,8 +221,6 @@ void MotionDetector::runMonitoring()
     size_t dumpedPackets = 0;
     size_t parsedPackets = 0;
     size_t sentPackets = 0;
-    size_t pilotCheckCounter = 0;
-    bool pilotCheckDone = false;
 
     while (!stopFlag.load()) {
         std::vector<csi_data*>* list = wifi.motion_detection_dump(ifname.c_str(), static_cast<int>(dumpPktNum));
@@ -256,43 +254,6 @@ void MotionDetector::runMonitoring()
                         sendUdpBuffer(txBuffer);
                         sentPackets++;
                     }
-                }
-            }
-        }
-
-        // PILOT CHECK: write to file every batch (first time only)
-        if (!pilotCheckDone && dumpedPackets >= 100) {
-            pilotCheckDone = true;
-            // Check latest CSI data for pilot tones
-            std::vector<csi_data*>* checkList = wifi.motion_detection_dump(ifname.c_str(), 3);
-            if (checkList && !checkList->empty()) {
-                FILE* f = fopen("/tmp/pilot_check.log", "w");
-                if (f) {
-                    for (const auto* csi : *checkList) {
-                        if (!csi) continue;
-                        int num_sc = resolve_num_subcarriers(csi);
-                        num_sc = std::min(num_sc, static_cast<int>(CSI_BW320_DATA_COUNT));
-                        int pilot_indices[][8] = {
-                            {6,23,41,58,68,85,107,124},   // pri_ch=0
-                            {9,26,38,55,132,149,171,188},  // pri_ch=1
-                            {4,21,43,60,70,87,105,122},   // pri_ch=2
-                            {6,23,100,117,139,156,233,250}, // pri_ch=3
-                        };
-                        for (int s = 0; s < 4; s++) {
-                            double max_pilot = 0;
-                            int nonzero = 0;
-                            for (int p = 0; p < 8; p++) {
-                                if (pilot_indices[s][p] < num_sc) {
-                                    double val = std::abs(static_cast<double>(csi->data_i[pilot_indices[s][p]]));
-                                    if (val > max_pilot) max_pilot = val;
-                                    if (val > 1) nonzero++;
-                                }
-                            }
-                            fprintf(f, "PRI_CH=%d DATA_NUM=%d MAX_PILOT_I=%.2f NONZERO=%d/8\n",
-                                    s, csi->data_num, max_pilot, nonzero);
-                        }
-                    }
-                    fclose(f);
                 }
             }
         }
