@@ -292,9 +292,6 @@ public:
             return NULL;
         }
 
-        if (!ensure_unl_ready())
-            return NULL;
-
         csi_list.clear();
         csi_storage.clear();
         if (pkt_num > 0)
@@ -304,10 +301,20 @@ public:
         if (rounds <= 0)
             rounds = 1;
 
+        // Fix leak: recriar socket nl a cada iteração (como 276b4b08).
+        // O socket persistente (ensure_unl_ready) acumula buffers internos do
+        // libnl-tiny entre chamadas, causando OOM em ~3-4 min de captura contínua.
+        // Trade-off: unl_genl_init ~1ms por chamada, mas elimina o leak.
         for (int i = 0; i < rounds; i++) {
+            if (unl_genl_init(&unl, "nl80211") < 0) {
+                fprintf(stderr, "Failed to connect to nl80211\n");
+                continue;
+            }
+
             msg = unl_genl_msg(&unl, NL80211_CMD_VENDOR, true);
             if (!msg) {
                 fprintf(stderr, "nl80211 msg alloc failed\n");
+                unl_free(&unl);
                 continue;
             }
 
@@ -315,17 +322,20 @@ public:
                 nla_put_u32(msg, NL80211_ATTR_VENDOR_ID, MTK_NL80211_VENDOR_ID) ||
                 nla_put_u32(msg, NL80211_ATTR_VENDOR_SUBCMD, MTK_NL80211_VENDOR_SUBCMD_CSI_CTRL)) {
                 nlmsg_free(msg);
+                unl_free(&unl);
                 continue;
             }
 
             data = nla_nest_start(msg, NL80211_ATTR_VENDOR_DATA | NLA_F_NESTED);
             if (!data) {
                 nlmsg_free(msg);
+                unl_free(&unl);
                 continue;
             }
 
             if (nla_put_u16(msg, MTK_VENDOR_ATTR_CSI_CTRL_DUMP_NUM, CSI_DUMP_PER_NUM)) {
                 nlmsg_free(msg);
+                unl_free(&unl);
                 continue;
             }
 
@@ -334,10 +344,9 @@ public:
             int ret = unl_genl_request(&unl, msg, md_csi_dump_cb, NULL);
             if (ret) {
                 fprintf(stderr, "nl80211 call failed: %s\n", strerror(-ret));
-                reset_unl();
-                if (!ensure_unl_ready())
-                    break;
             }
+
+            unl_free(&unl);
         }
 
         csi_list.reserve(csi_storage.size());
