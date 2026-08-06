@@ -494,3 +494,9 @@ int MT76API::motion_detection_stop(const char* wifi)
 {
     return d->motion_detection_stop(wifi);
 }
+
+// Diagnóstico de memória — pra investigar leak (csi_storage/csi_list são static globais)
+size_t MT76API::get_csi_storage_size() const { return csi_storage.size(); }
+size_t MT76API::get_csi_storage_capacity() const { return csi_storage.capacity(); }
+size_t MT76API::get_csi_list_size() const { return csi_list.size(); }
+size_t MT76API::get_csi_list_capacity() const { return csi_list.capacity(); }

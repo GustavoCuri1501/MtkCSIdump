@@ -139,9 +139,16 @@ void MotionDetector::maybeLogDiagnostics(size_t dumped_packets, size_t parsed_pa
     }
 
     std::cout << "CSI diag: mode=" << mode_to_string(runMode) << " dumped=" << dumped_packets
-              << " parsed=" << parsed_packets << " sent=" << sent_packets << " vmrss_kb=" << vm_rss_kb
+              << " parsed=" << parsed_packets << " sent=" << sent_packets
+              << " vmrss_kb=" << vm_rss_kb
               << " vmsize_kb=" << vm_size_kb << " vmdata_kb=" << vm_data_kb
-              << " txbuf_cap=" << txBuffer.capacity() << std::endl;
+              << " txbuf_cap=" << txBuffer.capacity()
+              << " csi_storage_size=" << wifi.get_csi_storage_size()
+              << " csi_storage_cap=" << wifi.get_csi_storage_capacity()
+              << " csi_list_size=" << wifi.get_csi_list_size()
+              << " csi_list_cap=" << wifi.get_csi_list_capacity()
+              << " seq=" << seqCounter
+              << std::endl;
 }
 
 bool MotionDetector::buildCsiMessage(const csi_data* meta, int antennaIdx, int startIdx, int endIdx,
@@ -156,7 +163,8 @@ bool MotionDetector::buildCsiMessage(const csi_data* meta, int antennaIdx, int s
 
     CsiPacketHeader header;
     memset(&header, 0, sizeof(header));
-    header.timestamp = std::chrono::duration_cast<std::chrono::milliseconds>(
+    header.version = CSI_HEADER_VERSION;
+    header.timestamp = std::chrono::duration_cast<std::chrono::nanoseconds>(
                            std::chrono::system_clock::now().time_since_epoch())
                            .count();
     header.antenna_idx = static_cast<uint32_t>(antennaIdx);
@@ -165,10 +173,11 @@ bool MotionDetector::buildCsiMessage(const csi_data* meta, int antennaIdx, int s
     memcpy(header.ta, meta->ta, ETH_ALEN);
     header.rssi = meta->rssi;
     header.snr = meta->snr;
-    header.noise = static_cast<int16_t>(meta->rssi - static_cast<int16_t>(meta->snr));
-    header.pkt_sn = meta->pkt_sn;
     header.ch_bw = meta->ch_bw;
     header.rx_mode = meta->rx_mode;
+    header.tx_idx = meta->tx_idx;
+    header.h_idx = meta->h_idx;
+    header.seq = seqCounter++;
 
     uint8_t* ptr = outBuffer.data();
     memcpy(ptr, &header, sizeof(CsiPacketHeader));

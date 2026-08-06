@@ -56,6 +56,12 @@ public:
     int motion_detection_stop(const char *wifi);
     std::vector<csi_data *> *motion_detection_dump(const char *wifi, int pkt_num);
 
+    // Diagnóstico de memória (pra investigar leak)
+    size_t get_csi_storage_size() const;
+    size_t get_csi_storage_capacity() const;
+    size_t get_csi_list_size() const;
+    size_t get_csi_list_capacity() const;
+
 private:
     MT76APIPrivate *d;
 };

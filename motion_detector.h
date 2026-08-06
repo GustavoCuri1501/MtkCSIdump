@@ -13,19 +13,24 @@
 
 #include "wifi_drv_api/mt76_api.h"
 
-struct CsiPacketHeader {
-    uint64_t timestamp;
-    uint32_t antenna_idx;
-    uint32_t packet_count;
-    uint32_t total_samples;
-    uint8_t ta[ETH_ALEN];
-    int8_t rssi;
-    uint8_t snr;
-    int16_t noise;
-    uint16_t pkt_sn;
-    uint8_t ch_bw;
-    uint8_t rx_mode;
-    uint8_t reserved[2];
+// Header version — increment when struct layout changes. Receiver checks this.
+// v1 = original 20B (legacy). v2 = 36B ext (rssi/snr, no tx_idx). v3 = 41B (this).
+constexpr uint8_t CSI_HEADER_VERSION = 3;
+
+struct CsiPacketHeader {  // 41 bytes
+    uint8_t  version;       // [0]    header version (CSI_HEADER_VERSION)
+    uint64_t timestamp;     // [1:9]  wall-clock em NANOSSEGUNDOS
+    uint32_t antenna_idx;   // [9:13] rx_idx (antena Rx)
+    uint32_t packet_count;  // [13:17] sempre 1
+    uint32_t total_samples; // [17:21] nº de subcarriers
+    uint8_t  ta[ETH_ALEN];  // [21:27] MAC do TX
+    int8_t   rssi;          // [27]    RSSI por-antenna (dBm)
+    uint8_t  snr;           // [28]    SNR por-antenna
+    uint8_t  ch_bw;         // [29]    channel bandwidth
+    uint8_t  rx_mode;       // [30]    rx mode (HT/VHT/HE)
+    uint16_t tx_idx;        // [31:33] antena TX (do driver)
+    uint32_t h_idx;         // [33:37] sequence de hardware (MCU)
+    uint32_t seq;           // [37:41] contador local do CSIdump
 } __attribute__((packed));
 
 struct CsiSample {
@@ -94,6 +99,7 @@ private:
     CsiRunMode runMode;
 
     std::vector<uint8_t> txBuffer;
+    uint32_t seqCounter = 0;  // contador local incremental (pra header.seq)
 
     unsigned antMonIdx;
     MT76API wifi;
