@@ -6,7 +6,6 @@
 #include <sys/socket.h>
 #include <fstream>
 #include <unistd.h>
-#include <malloc.h>
 
 #include "motion_detector.h"
 
@@ -22,12 +21,6 @@ void signalHandler(int)
 
 int main(int argc, char **argv)
 {
-    // Fix leak: buffers >8KB do nl_recv (libnl-tiny) vao pro mmap, que devolve
-    // pro SO ao liberar. Sem isso, o musl malloc fragmenta o heap a ~730Hz
-    // (~24.8k requests/s x 16KB) e o RSS cresce ~1MB/s ate OOM.
-    mallopt(M_MMAP_THRESHOLD, 8192);
-    mallopt(M_TRIM_THRESHOLD, 8192);
-
     struct sigaction sig = {};
     std::memset(&sig, 0, sizeof(sig));
     sig.sa_handler = signalHandler;
