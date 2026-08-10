@@ -6,7 +6,6 @@
 #include <sys/socket.h>
 #include <fstream>
 #include <unistd.h>
-#include <malloc.h>
 
 #include "motion_detector.h"
 
@@ -46,10 +45,6 @@ int main(int argc, char **argv)
 
     while (!stop)
     {
-        // Fix leak: o nl_recv da libnl-tiny aloca buffer de 16KB a cada request
-        // netlink e o musl malloc fragmenta o heap (RSS cresce ~1.3KB/pacote,
-        // ~1MB/s a 730Hz). malloc_trim(0) devolve a memoria livre pro SO.
-        malloc_trim(0);
         std::cout << "Main Function Executing..." << std::endl;
         std::this_thread::sleep_for(std::chrono::seconds(1));
     }
