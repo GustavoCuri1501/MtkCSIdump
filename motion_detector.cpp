@@ -143,6 +143,8 @@ void MotionDetector::maybeLogDiagnostics(size_t dumped_packets, size_t parsed_pa
               << " vmrss_kb=" << vm_rss_kb
               << " vmsize_kb=" << vm_size_kb << " vmdata_kb=" << vm_data_kb
               << " txbuf_cap=" << txBuffer.capacity()
+              << " txbuf_size=" << txBuffer.size()
+              << " udpclients=" << udpClients.size()
               << " csi_storage_size=" << wifi.get_csi_storage_size()
               << " csi_storage_cap=" << wifi.get_csi_storage_capacity()
               << " csi_list_size=" << wifi.get_csi_list_size()
