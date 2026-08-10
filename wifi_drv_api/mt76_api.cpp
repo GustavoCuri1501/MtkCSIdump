@@ -297,6 +297,10 @@ public:
         if (pkt_num > 0)
             csi_storage.reserve(static_cast<size_t>(pkt_num) * 2);
 
+        // DIAG FINA: logar size/capacity a cada dump (stderr, leve)
+        fprintf(stderr, "[diag] dump start: storage_size=%zu storage_cap=%zu list_size=%zu list_cap=%zu\n",
+                csi_storage.size(), csi_storage.capacity(), csi_list.size(), csi_list.capacity());
+
         int rounds = (pkt_num + CSI_DUMP_PER_NUM - 1) / CSI_DUMP_PER_NUM;
         if (rounds <= 0)
             rounds = 1;
