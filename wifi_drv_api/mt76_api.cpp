@@ -24,7 +24,7 @@ extern "C"
 #include <unistd.h>
 
 #define MTK_NL80211_VENDOR_ID 0x0ce7
-#define CSI_DUMP_PER_NUM 30
+#define CSI_DUMP_PER_NUM 3
 #define CSI_MAX_COUNT CSI_BW320_DATA_COUNT
 
 static inline u16 bw_to_subcarrier_count(u8 bw)
