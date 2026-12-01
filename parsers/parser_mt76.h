@@ -3,7 +3,7 @@
 #include "parser.h"
 #include <cstdint>
 
-#define ANTENNA_NUM 3
+#define ANTENNA_NUM 4
 
 class ParserMT76 final : public Parser
 {

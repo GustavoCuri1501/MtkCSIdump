@@ -33,7 +33,7 @@ struct CsiSample {
     double q;  // Quadrature component
 } __attribute__((packed));
 
-constexpr int ANTENNA_NUM = 3;
+constexpr int ANTENNA_NUM = 4;
 
 enum class CsiRunMode {
     Full,
