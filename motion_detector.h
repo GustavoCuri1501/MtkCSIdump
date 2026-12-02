@@ -2,6 +2,7 @@
 
 #include <atomic>
 #include <chrono>
+#include <cstddef>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -25,8 +26,15 @@ struct CsiPacketHeader {
     uint16_t pkt_sn;
     uint8_t ch_bw;
     uint8_t rx_mode;
-    uint16_t tx_idx;  // probe: reuses the reserved[2] slot, header stays 36B
+    uint16_t tx_idx;  // probe: reuses the reserved[2] slot
+    uint32_t h_idx;   // MCU sequence number (ordering ground truth)
+    uint32_t ts;      // MCU clock in us
 } __attribute__((packed));
+
+static_assert(sizeof(CsiPacketHeader) == 44, "wire v2 header is 44B");
+static_assert(offsetof(CsiPacketHeader, tx_idx) == 34, "tx_idx offset");
+static_assert(offsetof(CsiPacketHeader, h_idx) == 36, "h_idx offset");
+static_assert(offsetof(CsiPacketHeader, ts) == 40, "ts offset");
 
 struct CsiSample {
     double i;  // In-phase component
