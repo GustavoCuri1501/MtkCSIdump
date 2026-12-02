@@ -25,7 +25,7 @@ struct CsiPacketHeader {
     uint16_t pkt_sn;
     uint8_t ch_bw;
     uint8_t rx_mode;
-    uint8_t reserved[2];
+    uint16_t tx_idx;  // probe: reuses the reserved[2] slot, header stays 36B
 } __attribute__((packed));
 
 struct CsiSample {

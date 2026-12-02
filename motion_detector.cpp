@@ -169,6 +169,7 @@ bool MotionDetector::buildCsiMessage(const csi_data* meta, int antennaIdx, int s
     header.pkt_sn = meta->pkt_sn;
     header.ch_bw = meta->ch_bw;
     header.rx_mode = meta->rx_mode;
+    header.tx_idx = meta->tx_idx;
 
     uint8_t* ptr = outBuffer.data();
     memcpy(ptr, &header, sizeof(CsiPacketHeader));
